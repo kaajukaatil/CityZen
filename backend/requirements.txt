@@ -1,0 +1,9 @@
+Flask
+Flask-SQLAlchemy
+Flask-Migrate
+psycopg2-binary
+GeoAlchemy2
+python-dotenv
+Flask-CORS
+boto3
+Pillow
