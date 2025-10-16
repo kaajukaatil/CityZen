@@ -7,41 +7,24 @@ from models import db, Issue
 from flask_sqlalchemy import SQLAlchemy
 from flask_bcrypt import Bcrypt
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
+from geoalchemy2.elements import WKTElement
 
-# 1. App Initialization
+# 1. App Initialization and Configuration
+load_dotenv()
 app = Flask(__name__)
 
-# 2. Configuration
-# A secret key is needed for session management and other security features.
-app.config['SECRET_KEY'] = 'your_super_secret_key' 
-# Configure the SQLite database URI. 'site.db' will be the name of your database file.
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///site.db' 
-
-# 3. Initialize Extensions
-db = SQLAlchemy(app)
-bcrypt = Bcrypt(app)
-login_manager = LoginManager(app)
-# If a user tries to access a page they need to be logged in for, 
-# Flask-Login will redirect them to the 'login' view.
-login_manager.login_view = 'login'
-
-load_dotenv()
-
-app = Flask(_name_)
-CORS(app)
-
-# Database Configuration
+# Security and Database Config from environment
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'dev_secret_key')
 app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-# Initialize extensions
+# 2. Initialize Extensions (single instances)
 db.init_app(app)
-migrate = Migrate(app, db)
-
-db = SQLAlchemy(app)
 bcrypt = Bcrypt(app)
 login_manager = LoginManager(app)
-login_manager.login_view = 'login' 
+login_manager.login_view = 'login'
+CORS(app)
+migrate = Migrate(app, db)
 
 # --- API ROUTES ---
 
@@ -69,7 +52,8 @@ def create_issue():
         if not all([latitude, longitude, title, description, category]):
             return jsonify({'error': 'Missing required fields'}), 400
 
-        point = f'SRID=4236;POINT({longitude} {latitude})'
+        # Create a POINT geometry with correct SRID 4326 (lon, lat)
+        point = WKTElement(f'POINT({longitude} {latitude})', srid=4326)
 
         new_issue = Issue(
             title=title,
@@ -89,10 +73,6 @@ def create_issue():
         print(f"ERROR: Could not create issue. {e}")
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
-
-if _name_ == 'main':
-    app.run(debug=True)
-
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -166,5 +146,5 @@ def logout():
     logout_user()
     return jsonify({'message': 'You have been logged out.'})
 
-if __name__ == '_main_':
+if __name__ == '__main__':
     app.run(debug=True)
